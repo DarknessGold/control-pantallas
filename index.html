@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control de Pantallas y Cronograma</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1120;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --stream: #a855f7;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 90px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+    }
+
+    .top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .brand h1 {
+      font-size: 1.05rem;
+      margin: 0;
+      font-weight: 700;
+    }
+
+    .brand .sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    button {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.05s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:active { transform: scale(0.98); }
+    button:hover { border-color: var(--accent); }
+
+    button.primary {
+      background: #0284c7;
+      border-color: #0ea5e9;
+      color: #fff;
+    }
+
+    button.warn-btn {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fde68a;
+    }
+
+    button.danger-btn {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+    }
+
+    button.ok-btn {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #bbf7d0;
+    }
+
+    button.active-tab {
+      background: var(--accent);
+      color: #082f49;
+      border-color: var(--accent);
+    }
+
+    .spaces-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+    }
+
+    .space-chip {
+      white-space: nowrap;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge-count {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 0.72rem;
+    }
+
+    main {
+      max-width: 1080px;
+      margin: 14px auto;
+      padding: 0 14px;
+    }
+
+    .status-banner {
+      display: none;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.84rem;
+    }
+
+    .status-banner.show { display: block; }
+    .status-banner.alert-soon {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(14, 165, 233, 0.12);
+    }
+    .status-banner.alert-delay {
+      border-color: rgba(245, 158, 11, 0.65);
+      background: rgba(245, 158, 11, 0.14);
+    }
+
+    .subfilter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .group-block {
+      margin-bottom: 18px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.55);
+      overflow: hidden;
+    }
+
+    .group-header {
+      background: var(--surface);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .group-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .sessions-list {
+      padding: 10px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .session-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .session-card.done {
+      border-left-color: var(--ok);
+      opacity: 0.85;
+    }
+
+    .session-card.delayed {
+      border-left-color: var(--warn);
+      background: rgba(245, 158, 11, 0.07);
+    }
+
+    .session-card.canceled {
+      border-left-color: var(--danger);
+      background: rgba(239, 68, 68, 0.08);
+      opacity: 0.9;
+    }
+
+    .session-card.modified {
+      border-left-color: var(--accent-2);
+    }
+
+    .session-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .time-pill {
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .orig-time {
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-decoration: line-through;
+      margin-left: 4px;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .tag-stream {
+      background: rgba(168, 85, 247, 0.18);
+      border-color: rgba(168, 85, 247, 0.45);
+      color: #e9d5ff;
+    }
+
+    .tag-mod {
+      background: rgba(129, 140, 248, 0.18);
+      border-color: rgba(129, 140, 248, 0.45);
+      color: #c7d2fe;
+    }
+
+    .tag-cancel {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+    }
+
+    .tag-delay {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fde68a;
+    }
+
+    .tag-soon {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #bae6fd;
+    }
+
+    .tag-ok {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #bbf7d0;
+    }
+
+    .session-title {
+      font-size: 0.94rem;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .session-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .overlap-note {
+      font-size: 0.76rem;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px dashed rgba(245, 158, 11, 0.5);
+      border-radius: 6px;
+      padding: 4px 8px;
+    }
+
+    .session-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      padding-top: 4px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      user-select: none;
+      margin-right: 4px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 18px;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      color: var(--muted);
+      background: rgba(30, 41, 59, 0.35);
+    }
+
+    /* Modals */
+    dialog {
+      width: min(560px, 94vw);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    dialog::backdrop {
+      background: rgba(2, 6, 23, 0.75);
+      backdrop-filter: blur(3px);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .field {
+      margin-bottom: 10px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .field input[type="text"],
+    .field input[type="time"],
+    .field textarea,
+    .field select {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+
+    .field textarea {
+      min-height: 180px;
+      resize: vertical;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .chips-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .chip-select {
+      font-size: 0.76rem;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    .split-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: rgba(14, 165, 233, 0.08);
+    }
+
+    .split-box h3 {
+      margin: 0 0 8px 0;
+      font-size: 0.9rem;
+      color: #bae6fd;
+    }
+
+    .preview-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: #cbd5e1;
+    }
+
+    .modal-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 520px) {
+      .row-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-row">
+      <div class="brand">
+        <h1 id="headerTitle">Control de Pantallas</h1>
+        <div class="sub" id="headerSub">Cronograma dinámico por salón y auditorio</div>
+      </div>
+      <div class="actions-bar">
+        <button class="primary" id="btnQuickLoad">⚡ Carga rápida</button>
+        <button id="btnAddSession">+ Agregar</button>
+        <button id="btnExport">📤 Exportar</button>
+        <button id="btnImport">📥 Importar</button>
+        <button class="danger-btn" id="btnClearDay">🗑️ Limpiar</button>
+      </div>
+    </div>
+    <div class="spaces-bar" id="spacesBar"></div>
+  </header>
+
+  <main>
+    <div class="status-banner" id="statusBanner"></div>
+    <div class="subfilter-row" id="subfilterRow" style="display:none;"></div>
+    <div id="contentArea"></div>
+  </main>
+
+  <!-- Modal Carga Rápida -->
+  <dialog id="quickLoadDialog">
+    <form method="dialog" id="quickLoadForm">
+      <div class="modal-head">
+        <h2>⚡ Carga rápida de cronograma</h2>
+        <button type="button" data-close="quickLoadDialog">✕</button>
+      </div>
+      <div class="field">
+        <label for="quickDateInput">Encabezado / Fecha del día</label>
+        <input type="text" id="quickDateInput" placeholder="Ej. Martes 01 de Diciembre" />
+      </div>
+      <div class="field">
+        <label for="quickTextInput">Pega aquí el reporte o cronograma</label>
+        <textarea id="quickTextInput" placeholder="*Salón 1*&#10;* 9:00 - 9:05 > *Inauguración*&#10;*Auditoría Juan Rulfo*&#10;* 9:00 - 13:50 > Charla"></textarea>
+      </div>
+      <div class="preview-box" id="quickPreviewBox">Escribe o pega un cronograma para ver la detección en vivo.</div>
+      <div class="modal-footer">
+        <button type="button" data-close="quickLoadDialog">Cancelar</button>
+        <button type="submit" class="primary">Cargar cronograma</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal Agregar / Editar / Dividir -->
+  <dialog id="sessionDialog">
+    <form method="dialog" id="sessionForm">
+      <div class="modal-head">
+        <h2 id="sessionModalTitle">Función</h2>
+        <button type="button" data-close="sessionDialog">✕</button>
+      </div>
+
+      <input type="hidden" id="editSessionId" />
+      <input type="hidden" id="editMode" value="add" />
+
+      <div class="field">
+        <label for="venueInput">Salón o Auditorio</label>
+        <input type="text" id="venueInput" required placeholder="Ej. Salón 1 o Auditorio Juan Rulfo" />
+        <div class="chips-box" id="venueChipsBox"></div>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="startTimeInput">Hora inicio</label>
+          <input type="time" id="startTimeInput" required />
+        </div>
+        <div class="field">
+          <label for="endTimeInput">Hora término</label>
+          <input type="time" id="endTimeInput" required />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="titleInput">Tema / Presentación</label>
+        <input type="text" id="titleInput" required placeholder="Nombre de la conferencia o actividad" />
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="changeKindSelect">Tipo de ajuste (si aplica)</label>
+          <select id="changeKindSelect">
+            <option value="modificada">Modificada</option>
+            <option value="recortada">Recortada</option>
+            <option value="finalizada_antes">Finalizada antes de tiempo</option>
+            <option value="agregada">Agregada en turno</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="continuitySelect">Estado de continuidad</label>
+          <select id="continuitySelect">
+            <option value="">Normal</option>
+            <option value="pausa_intermedia">Pausa por función intermedia</option>
+            <option value="continua_despues">Continúa después (se reanuda)</option>
+            <option value="finalizo_recorte">Finalizó con el recorte</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="check-label">
+          <input type="checkbox" id="streamingInput" />
+          Tiene transmisión (Streaming)
+        </label>
+      </div>
+
+      <div class="split-box" id="splitSection">
+        <h3>✂️ Dividir / Insertar nueva presentación dentro de este horario</h3>
+        <div class="row-2">
+          <div class="field">
+            <label for="splitStartInput">Inicio nueva presentación</label>
+            <input type="time" id="splitStartInput" />
+          </div>
+          <div class="field">
+            <label for="splitEndInput">Fin nueva presentación</label>
+            <input type="time" id="splitEndInput" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="splitTitleInput">Tema de la nueva presentación</label>
+          <input type="text" id="splitTitleInput" placeholder="Ej. Presentación invitada" />
+        </div>
+        <div class="field">
+          <label for="afterSplitActionSelect">¿Qué pasa con la exposición original después?</label>
+          <select id="afterSplitActionSelect">
+            <option value="continua">🔄 Continúa después (se reanuda)</option>
+            <option value="finaliza">🛑 Finalizó con el recorte</option>
+          </select>
+        </div>
+        <button type="button" class="warn-btn" id="btnApplySplit">Aplicar división e inserción</button>
+      </div>
+
+      <div id="overlapWarningBox" class="overlap-note" style="display:none; margin-top:8px;"></div>
+
+      <div class="modal-footer">
+        <button type="button" class="warn-btn" id="btnRevertLast" style="display:none;">↩️ Revertir último cambio</button>
+        <button type="button" data-close="sessionDialog">Cancelar</button>
+        <button type="submit" class="primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal Importar / Exportar -->
+  <dialog id="ioDialog">
+    <form method="dialog" id="ioForm">
+      <div class="modal-head">
+        <h2 id="ioTitle">Respaldo JSON</h2>
+        <button type="button" data-close="ioDialog">✕</button>
+      </div>
+      <div class="field">
+        <label for="ioTextarea">Datos del cronograma (JSON)</label>
+        <textarea id="ioTextarea"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btnCopyIo">Copiar</button>
+        <button type="button" data-close="ioDialog">Cerrar</button>
+        <button type="submit" class="primary" id="btnConfirmImport" style="display:none;">Importar datos</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const STORAGE_KEY = "control_pantallas_state_v4";
+
+    const defaultState = {
+      dayLabel: "Martes 01 de Diciembre",
+      activeSpace: "ALL",
+      modSubfilter: "ALL", // ALL | AJUSTE | AGREGADA
+      sessions: []
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          dayLabel: parsed.dayLabel || defaultState.dayLabel,
+          activeSpace: parsed.activeSpace || "ALL",
+          modSubfilter: parsed.modSubfilter || "ALL",
+          sessions: Array.isArray(parsed.sessions) ? parsed.sessions : []
+        };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function uid() {
+      return "s_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+    }
+
+    function normalizeTime(str) {
+      if (!str) return null;
+      const m = String(str).trim().match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return null;
+      const hh = parseInt(m[1], 10);
+      const mm = parseInt(m[2], 10);
+      if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+      return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+    }
+
+    function timeToMinutes(t) {
+      const norm = normalizeTime(t);
+      if (!norm) return 0;
+      const [h, m] = norm.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    function minutesToTime(mins) {
+      const clamped = Math.max(0, Math.min(23 * 60 + 59, mins));
+      const h = Math.floor(clamped / 60);
+      const m = clamped % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    }
+
+    function normalizeVenueName(raw) {
+      if (!raw) return "";
+      let s = String(raw)
+        .replace(/^\*+|\*+$/g, "")
+        .replace(/^[-•*]+\s*/, "")
+        .replace(/:\s*$/, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (!s) return "";
+
+      s = s.replace(/auditor[íi]a/gi, "Auditorio");
+      s = s.replace(/auditorio/gi, "Auditorio");
+      s = s.replace(/sal[óo]n/gi, "Salón");
+
+      // Title case preserving roman/numbers
+      s = s.split(" ").map(word => {
+        if (!word) return "";
+        const lower = word.toLowerCase();
+        if (["de", "del", "la", "las", "el", "los", "y", "en"].includes(lower)) {
+          return lower;
+        }
+        return lower.charAt(0).toUpperCase() + lower.slice(1);
+      }).join(" ");
+
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+
+    function isVenueHeaderLine(line) {
+      const clean = line.replace(/^\*+|\*+$/g, "").trim();
+      if (!clean) return false;
+      if (/\d{1,2}:\d{2}\s*[-–—]\s*\d{1,2}:\d{2}/.test(clean)) return false;
+      if (/^(martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo|lunes)/i.test(clean)) return false;
+      if (/^(orden del d[íi]a|actividad\s*\d+|actuvidad\s*\d+|jornada)/i.test(clean)) return false;
+      return /^(sal[óo]n|salon|auditorio|auditor[íi]a)/i.test(clean);
+    }
+
+    function parseQuickSchedule(rawText, fallbackDate) {
+      const lines = String(rawText || "").split(/?
+/);
+      let currentVenue = "";
+      let detectedDate = fallbackDate || "";
+      const parsedSessions = [];
+
+      for (let rawLine of lines) {
+        let line = rawLine.trim();
+        if (!line) continue;
+
+        const cleanForCheck = line.replace(/^\*+|\*+$/g, "").trim();
+
+        if (/^(lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo)\s+\d{1,2}\s+de\s+[a-záéíóú]+/i.test(cleanForCheck)) {
+          detectedDate = cleanForCheck;
+          continue;
+        }
+
+        if (/^(orden del d[íi]a|actuvidad\s*\d+|actividad\s*\d+)/i.test(cleanForCheck)) {
+          continue;
+        }
+
+        // Jornada summary line like "*Jornada de traducción ... (9:00 - 14:50)*"
+        if (/^jornada/i.test(cleanForCheck) && !cleanForCheck.includes(">")) {
+          continue;
+        }
+
+        if (isVenueHeaderLine(line)) {
+          currentVenue = normalizeVenueName(cleanForCheck);
+          continue;
+        }
+
+        // Time range line
+        const timeMatch = line.match(/^\s*[-•*]?\s*(\d{1,2}:\d{2})\s*[-–—]\s*(\d{1,2}:\d{2})\s*(?:>\s*)?(.*)$/);
+        if (timeMatch) {
+          const start = normalizeTime(timeMatch[1]);
+          const end = normalizeTime(timeMatch[2]);
+          let rest = (timeMatch[3] || "").trim();
+
+          if (!start || !end) continue;
+
+          const hasStreaming = /tendr[áa]\s+streaming|streaming/i.test(rest);
+          rest = rest
+            .replace(/\*?\s*tendr[áa]\s+streaming\s*\*?/gi, "")
+            .replace(/^\*+|\*+$/g, "")
+            .replace(/\s+/g, " ")
+            .trim();
+
+          if (!rest) rest = "Actividad programada";
+
+          const venue = currentVenue || "General";
+          parsedSessions.push({
+            id: uid(),
+            venue,
+            startTime: start,
+            endTime: end,
+            origStartTime: start,
+            origEndTime: end,
+            title: rest,
+            streaming: hasStreaming,
+            completed: false,
+            canceled: false,
+            modified: false,
+            changeKind: null, // 'modificada' | 'recortada' | 'finalizada_antes' | 'agregada'
+            continuity: "",
+            lastSnapshot: null
+          });
+        }
+      }
+
+      return { detectedDate, sessions: parsedSessions };
+    }
+
+    function getDynamicVenues() {
+      const set = new Set();
+      for (const s of state.sessions) {
+        const v = normalizeVenueName(s.venue);
+        if (v) set.add(v);
+      }
+      return Array.from(set).sort((a, b) => a.localeCompare(b, "es"));
+    }
+
+    function isModifiedSession(s) {
+      return Boolean(s.modified || s.changeKind);
+    }
+
+    function cloneSnapshot(s) {
+      return {
+        venue: s.venue,
+        startTime: s.startTime,
+        endTime: s.endTime,
+        origStartTime: s.origStartTime,
+        origEndTime: s.origEndTime,
+        title: s.title,
+        streaming: s.streaming,
+        completed: s.completed,
+        canceled: s.canceled,
+        modified: s.modified,
+        changeKind: s.changeKind,
+        continuity: s.continuity
+      };
+    }
+
+    function applySnapshot(target, snap) {
+      target.venue = snap.venue;
+      target.startTime = snap.startTime;
+      target.endTime = snap.endTime;
+      target.origStartTime = snap.origStartTime;
+      target.origEndTime = snap.origEndTime;
+      target.title = snap.title;
+      target.streaming = snap.streaming;
+      target.completed = snap.completed;
+      target.canceled = snap.canceled;
+      target.modified = snap.modified;
+      target.changeKind = snap.changeKind;
+      target.continuity = snap.continuity;
+    }
+
+    function detectOverlap(session, allSessions) {
+      if (session.canceled) return [];
+      const sStart = timeToMinutes(session.startTime);
+      const sEnd = timeToMinutes(session.endTime);
+      if (sEnd <= sStart) return [];
+
+      return allSessions.filter(other => {
+        if (other.id === session.id || other.canceled) return false;
+        if (normalizeVenueName(other.venue) !== normalizeVenueName(session.venue)) return false;
+        const oStart = timeToMinutes(other.startTime);
+        const oEnd = timeToMinutes(other.endTime);
+        return sStart < oEnd && sEnd > oStart;
+      });
+    }
+
+    function getChangeBadgeText(s) {
+      const map = {
+        recortada: "✂️ Recortada",
+        finalizada_antes: "🛑 Finalizó antes",
+        agregada: "➕ Agregada",
+        modificada: "✏️ Modificada"
+      };
+      if (s.changeKind && map[s.changeKind]) return map[s.changeKind];
+      if (s.modified) return "✏️ Modificada";
+      return "";
+    }
+
+    function getContinuityBadgeText(c) {
+      const map = {
+        pausa_intermedia: "⏸️ Pausa intermedia",
+        continua_despues: "🔄 Continúa después",
+        finalizo_recorte: "🛑 Finalizó en recorte"
+      };
+      return map[c] || "";
+    }
+
+    function renderSpacesBar() {
+      const bar = document.getElementById("spacesBar");
+      const venues = getDynamicVenues();
+      const modSessions = state.sessions.filter(isModifiedSession);
+      const modVenuesCount = new Set(modSessions.map(s => normalizeVenueName(s.venue))).size;
+      const canceledCount = state.sessions.filter(s => s.canceled).length;
+
+      const tabs = [
+        { key: "ALL", label: "Todos", count: state.sessions.length },
+        ...venues.map(v => ({
+          key: "VENUE:" + v,
+          label: v,
+          count: state.sessions.filter(s => normalizeVenueName(s.venue) === v && !s.canceled).length
+        })),
+        {
+          key: "MODIFICACIONES",
+          label: "✏️ Modificaciones",
+          count: modSessions.length,
+          extra: modVenuesCount > 0 ? `${modVenuesCount} sal.` : ""
+        },
+        {
+          key: "CANCELADOS",
+          label: "🚫 Cancelados",
+          count: canceledCount
+        }
+      ];
+
+      if (state.activeSpace !== "ALL" && state.activeSpace !== "MODIFICACIONES" && state.activeSpace !== "CANCELADOS") {
+        const vName = state.activeSpace.replace(/^VENUE:/, "");
+        if (!venues.includes(vName)) {
+          state.activeSpace = "ALL";
+        }
+      }
+
+      bar.innerHTML = tabs.map(t => {
+        const active = state.activeSpace === t.key ? "active-tab" : "";
+        const extraTxt = t.extra ? ` · ${t.extra}` : "";
+        return `
+          <button type="button" class="space-chip ${active}" data-space="${escapeHtml(t.key)}">
+            <span>${escapeHtml(t.label)}</span>
+            <span class="badge-count">${t.count}${escapeHtml(extraTxt)}</span>
+          </button>
+        `;
+      }).join("");
+
+      bar.querySelectorAll("[data-space]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.activeSpace = btn.dataset.space;
+          saveState();
+          render();
+        });
+      });
+    }
+
+    function renderAlertsBanner() {
+      const banner = document.getElementById("statusBanner");
+      const now = new Date();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+
+      const delayed = [];
+      const soon = [];
+
+      for (const s of state.sessions) {
+        if (s.completed || s.canceled) continue;
+        const startM = timeToMinutes(s.startTime);
+        const diff = startM - nowMins;
+        if (diff < 0 && nowMins - startM <= 180) {
+          delayed.push(s);
+        } else if (diff >= 0 && diff <= 15) {
+          soon.push({ s, diff });
+        }
+      }
+
+      if (delayed.length > 0) {
+        banner.className = "status-banner show alert-delay";
+        const sample = delayed.slice(0, 3).map(x => `${normalizeVenueName(x.venue)} (${x.startTime} ${x.title})`).join(" · ");
+        banner.innerHTML = `<strong>⚠️ Posible retardo sin check:</strong> ${delayed.length} pendiente(s) con hora ya pasada — ${escapeHtml(sample)}`;
+      } else if (soon.length > 0) {
+        banner.className = "status-banner show alert-soon";
+        const sample = soon.slice(0, 3).map(({ s, diff }) => `${normalizeVenueName(s.venue)} en ${diff} min (${s.title})`).join(" · ");
+        banner.innerHTML = `<strong>🔔 Próximos (≤15 min):</strong> ${escapeHtml(sample)}`;
+      } else {
+        banner.className = "status-banner";
+        banner.innerHTML = "";
+      }
+    }
+
+    function renderSubfilters() {
+      const row = document.getElementById("subfilterRow");
+      if (state.activeSpace !== "MODIFICACIONES") {
+        row.style.display = "none";
+        row.innerHTML = "";
+        return;
+      }
+
+      const modAll = state.sessions.filter(isModifiedSession);
+      const modAdded = modAll.filter(s => s.changeKind === "agregada");
+      const modAdjust = modAll.filter(s => s.changeKind !== "agregada");
+
+      row.style.display = "flex";
+      row.innerHTML = `
+        <span style="font-size:0.78rem;color:var(--muted);">Ver en Modificaciones:</span>
+        <button type="button" class="chip-select ${state.modSubfilter === "ALL" ? "active-tab" : ""}" data-sub="ALL">Todos (${modAll.length})</button>
+        <button type="button" class="chip-select ${state.modSubfilter === "AJUSTE" ? "active-tab" : ""}" data-sub="AJUSTE">Ajustes / Recortes (${modAdjust.length})</button>
+        <button type="button" class="chip-select ${state.modSubfilter === "AGREGADA" ? "active-tab" : ""}" data-sub="AGREGADA">Agregadas (${modAdded.length})</button>
+      `;
+
+      row.querySelectorAll("[data-sub]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.modSubfilter = btn.dataset.sub;
+          saveState();
+          render();
+        });
+      });
+    }
+
+    function renderSessionCard(s, showVenueLabel = true) {
+      const now = new Date();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const isDelayed = !s.completed && !s.canceled && (nowMins - timeToMinutes(s.startTime) > 0) && (nowMins - timeToMinutes(s.startTime) <= 180);
+      const diffSoon = timeToMinutes(s.startTime) - nowMins;
+      const isSoon = !s.completed && !s.canceled && diffSoon >= 0 && diffSoon <= 15;
+
+      const overlaps = detectOverlap(s, state.sessions);
+      const classes = ["session-card"];
+      if (s.completed) classes.push("done");
+      if (isDelayed) classes.push("delayed");
+      if (s.canceled) classes.push("canceled");
+      if (isModifiedSession(s)) classes.push("modified");
+
+      const timeChanged = s.origStartTime && s.origEndTime &&
+        (s.origStartTime !== s.startTime || s.origEndTime !== s.endTime);
+
+      const modBadge = getChangeBadgeText(s);
+      const contBadge = getContinuityBadgeText(s.continuity);
+
+      return `
+        <article class="${classes.join(" ")}">
+          <div class="session-top">
+            <div>
+              <span class="time-pill">${escapeHtml(s.startTime)} - ${escapeHtml(s.endTime)}</span>
+              ${timeChanged ? `<span class="orig-time">${escapeHtml(s.origStartTime)} - ${escapeHtml(s.origEndTime)}</span>` : ""}
+              ${showVenueLabel ? `<span class="session-meta" style="margin-left:8px;font-weight:600;color:#e2e8f0;">${escapeHtml(normalizeVenueName(s.venue))}</span>` : ""}
+            </div>
+            <div class="tags">
+              ${s.streaming ? `<span class="tag tag-stream">📡 STREAMING</span>` : ""}
+              ${modBadge ? `<span class="tag tag-mod">${escapeHtml(modBadge)}</span>` : ""}
+              ${contBadge ? `<span class="tag tag-mod">${escapeHtml(contBadge)}</span>` : ""}
+              ${isSoon ? `<span class="tag tag-soon">🔔 En ${diffSoon} min</span>` : ""}
+              ${isDelayed ? `<span class="tag tag-delay">⚠️ Retardo</span>` : ""}
+              ${s.canceled ? `<span class="tag tag-cancel">🚫 Cancelada</span>` : ""}
+              ${s.completed && !s.canceled ? `<span class="tag tag-ok">✓ Listo</span>` : ""}
+            </div>
+          </div>
+
+          <p class="session-title">${escapeHtml(s.title)}</p>
+
+          ${overlaps.length > 0 ? `
+            <div class="overlap-note">
+              ⚠️ Empalme en mismo espacio con: ${overlaps.map(o => `${escapeHtml(o.startTime)}-${escapeHtml(o.endTime)} (${escapeHtml(o.title)})`).join(", ")}
+            </div>
+          ` : ""}
+
+          <div class="session-actions">
+            ${!s.canceled ? `
+              <label class="check-label">
+                <input type="checkbox" data-action="toggle-done" data-id="${escapeHtml(s.id)}" ${s.completed ? "checked" : ""} />
+                <span>Completada</span>
+              </label>
+              <button type="button" data-action="edit" data-id="${escapeHtml(s.id)}">✏️ Modif.</button>
+              <button type="button" class="danger-btn" data-action="cancel" data-id="${escapeHtml(s.id)}">🚫 Cancelar</button>
+            ` : `
+              <button type="button" class="ok-btn" data-action="uncancel" data-id="${escapeHtml(s.id)}">↩️ Restaurar</button>
+            `}
+            <button type="button" class="danger-btn" data-action="delete" data-id="${escapeHtml(s.id)}" title="Eliminar registro">🗑️</button>
+          </div>
+        </article>
+      `;
+    }
+
+    function render() {
+      document.getElementById("headerTitle").textContent = "Control de Pantallas";
+      document.getElementById("headerSub").textContent = `${state.dayLabel} · ${state.sessions.length} función(es)`;
+
+      renderSpacesBar();
+      renderAlertsBanner();
+      renderSubfilters();
+
+      const container = document.getElementById("contentArea");
+      const sorted = [...state.sessions].sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+
+      if (sorted.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <p><strong>No hay cronograma cargado todavía.</strong></p>
+            <p>Toca <strong>⚡ Carga rápida</strong> para pegar tu reporte o <strong>+ Agregar</strong> para crear una función.</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.activeSpace === "MODIFICACIONES") {
+        let mods = sorted.filter(isModifiedSession);
+        if (state.modSubfilter === "AJUSTE") {
+          mods = mods.filter(s => s.changeKind !== "agregada");
+        } else if (state.modSubfilter === "AGREGADA") {
+          mods = mods.filter(s => s.changeKind === "agregada");
+        }
+
+        if (mods.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <p><strong>0 modificaciones registradas</strong></p>
+              <p>Cualquier recorte, cierre anticipado, edición o función agregada aparecerá aquí agrupada por salón.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const grouped = groupByVenue(mods);
+        container.innerHTML = grouped.map(([venue, list]) => `
+          <section class="group-block">
+            <div class="group-header">
+              <span class="group-title">✏️ ${escapeHtml(venue)}</span>
+              <span class="badge-count">${list.length} cambio(s)</span>
+            </div>
+            <div class="sessions-list">
+              ${list.map(s => renderSessionCard(s, false)).join("")}
+            </div>
+          </section>
+        `).join("");
+      } else if (state.activeSpace === "CANCELADOS") {
+        const canceled = sorted.filter(s => s.canceled);
+        if (canceled.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <p><strong>0 funciones canceladas</strong></p>
+              <p>Las funciones marcadas como canceladas se listarán aquí.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const grouped = groupByVenue(canceled);
+        container.innerHTML = grouped.map(([venue, list]) => `
+          <section class="group-block">
+            <div class="group-header">
+              <span class="group-title">🚫 ${escapeHtml(venue)}</span>
+              <span class="badge-count">${list.length} cancelada(s)</span>
+            </div>
+            <div class="sessions-list">
+              ${list.map(s => renderSessionCard(s, false)).join("")}
+            </div>
+          </section>
+        `).join("");
+      } else if (state.activeSpace.startsWith("VENUE:")) {
+        const targetVenue = state.activeSpace.replace(/^VENUE:/, "");
+        const list = sorted.filter(s => normalizeVenueName(s.venue) === targetVenue && !s.canceled);
+        container.innerHTML = `
+          <section class="group-block">
+            <div class="group-header">
+              <span class="group-title">${escapeHtml(targetVenue)}</span>
+              <span class="badge-count">${list.length} función(es)</span>
+            </div>
+            <div class="sessions-list">
+              ${list.length ? list.map(s => renderSessionCard(s, false)).join("") : `<div class="empty-state">Sin funciones activas en este espacio.</div>`}
+            </div>
+          </section>
+        `;
+      } else {
+        const activeAll = sorted.filter(s => !s.canceled);
+        const grouped = groupByVenue(activeAll);
+        container.innerHTML = grouped.map(([venue, list]) => `
+          <section class="group-block">
+            <div class="group-header">
+              <span class="group-title">${escapeHtml(venue)}</span>
+              <span class="badge-count">${list.length} función(es)</span>
+            </div>
+            <div class="sessions-list">
+              ${list.map(s => renderSessionCard(s, false)).join("")}
+            </div>
+          </section>
+        `).join("");
+      }
+
+      bindCardEvents();
+    }
+
+    function groupByVenue(list) {
+      const map = new Map();
+      for (const s of list) {
+        const v = normalizeVenueName(s.venue) || "General";
+        if (!map.has(v)) map.set(v, []);
+        map.get(v).push(s);
+      }
+      return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0], "es"));
+    }
+
+    function bindCardEvents() {
+      document.querySelectorAll("[data-action]").forEach(el => {
+        const action = el.dataset.action;
+        const id = el.dataset.id;
+        const s = state.sessions.find(x => x.id === id);
+        if (!s) return;
+
+        if (action === "toggle-done") {
+          el.addEventListener("change", () => {
+            s.completed = el.checked;
+            saveState();
+            render();
+          });
+        } else if (action === "edit") {
+          el.addEventListener("click", () => openEditModal(s));
+        } else if (action === "cancel") {
+          el.addEventListener("click", () => {
+            s.lastSnapshot = cloneSnapshot(s);
+            s.canceled = true;
+            s.completed = false;
+            saveState();
+            render();
+          });
+        } else if (action === "uncancel") {
+          el.addEventListener("click", () => {
+            s.canceled = false;
+            saveState();
+            render();
+          });
+        } else if (action === "delete") {
+          el.addEventListener("click", () => {
+            state.sessions = state.sessions.filter(x => x.id !== id);
+            saveState();
+            render();
+          });
+        }
+      });
+    }
+
+    function renderVenueChips(currentVal) {
+      const box = document.getElementById("venueChipsBox");
+      const venues = getDynamicVenues();
+      if (!venues.length) {
+        box.innerHTML = "";
+        return;
+      }
+      box.innerHTML = venues.map(v => {
+        const active = normalizeVenueName(currentVal) === v ? "active-tab" : "";
+        return `<button type="button" class="chip-select ${active}" data-pick-venue="${escapeHtml(v)}">${escapeHtml(v)}</button>`;
+      }).join("");
+
+      box.querySelectorAll("[data-pick-venue]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.getElementById("venueInput").value = btn.dataset.pickVenue;
+          refreshOverlapPreview();
+        });
+      });
+    }
+
+    function openAddModal() {
+      document.getElementById("sessionModalTitle").textContent = "➕ Agregar función";
+      document.getElementById("editSessionId").value = "";
+      document.getElementById("editMode").value = "add";
+
+      const defaultVenue = state.activeSpace.startsWith("VENUE:")
+        ? state.activeSpace.replace(/^VENUE:/, "")
+        : (getDynamicVenues()[0] || "Salón 1");
+
+      document.getElementById("venueInput").value = defaultVenue;
+      document.getElementById("startTimeInput").value = "12:00";
+      document.getElementById("endTimeInput").value = "12:50";
+      document.getElementById("titleInput").value = "";
+      document.getElementById("changeKindSelect").value = "agregada";
+      document.getElementById("continuitySelect").value = "";
+      document.getElementById("streamingInput").checked = false;
+      document.getElementById("splitSection").style.display = "none";
+      document.getElementById("btnRevertLast").style.display = "none";
+
+      renderVenueChips(defaultVenue);
+      refreshOverlapPreview();
+      document.getElementById("sessionDialog").showModal();
+    }
+
+    function openEditModal(s) {
+      document.getElementById("sessionModalTitle").textContent = "✏️ Modificar / Dividir función";
+      document.getElementById("editSessionId").value = s.id;
+      document.getElementById("editMode").value = "edit";
+
+      const vName = normalizeVenueName(s.venue);
+      document.getElementById("venueInput").value = vName;
+      document.getElementById("startTimeInput").value = s.startTime;
+      document.getElementById("endTimeInput").value = s.endTime;
+      document.getElementById("titleInput").value = s.title;
+      document.getElementById("changeKindSelect").value = s.changeKind || "modificada";
+      document.getElementById("continuitySelect").value = s.continuity || "";
+      document.getElementById("streamingInput").checked = Boolean(s.streaming);
+
+      // Defaults for split helper
+      const startM = timeToMinutes(s.startTime);
+      const endM = timeToMinutes(s.endTime);
+      const midM = startM + Math.max(15, Math.floor((endM - startM) / 2));
+      document.getElementById("splitStartInput").value = minutesToTime(midM);
+      document.getElementById("splitEndInput").value = minutesToTime(Math.min(endM, midM + 45));
+      document.getElementById("splitTitleInput").value = "";
+      document.getElementById("afterSplitActionSelect").value = "continua";
+      document.getElementById("splitSection").style.display = "block";
+
+      const revertBtn = document.getElementById("btnRevertLast");
+      revertBtn.style.display = s.lastSnapshot ? "inline-block" : "none";
+
+      renderVenueChips(vName);
+      refreshOverlapPreview();
+      document.getElementById("sessionDialog").showModal();
+    }
+
+    function refreshOverlapPreview() {
+      const box = document.getElementById("overlapWarningBox");
+      const id = document.getElementById("editSessionId").value;
+      const venue = normalizeVenueName(document.getElementById("venueInput").value);
+      const start = normalizeTime(document.getElementById("startTimeInput").value);
+      const end = normalizeTime(document.getElementById("endTimeInput").value);
+
+      if (!venue || !start || !end) {
+        box.style.display = "none";
+        return;
+      }
+
+      const sM = timeToMinutes(start);
+      const eM = timeToMinutes(end);
+      const hits = state.sessions.filter(o => {
+        if (o.canceled || o.id === id) return false;
+        if (normalizeVenueName(o.venue) !== venue) return false;
+        return sM < timeToMinutes(o.endTime) && eM > timeToMinutes(o.startTime);
+      });
+
+      if (hits.length > 0) {
+        box.style.display = "block";
+        box.textContent = `⚠️ Aviso: este horario se empalma con ${hits.map(h => `${h.startTime}-${h.endTime} (${h.title})`).join(", ")} en ${venue}.`;
+      } else {
+        box.style.display = "none";
+      }
+    }
+
+    document.getElementById("sessionForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = document.getElementById("editSessionId").value;
+      const venue = normalizeVenueName(document.getElementById("venueInput").value) || "General";
+      const startTime = normalizeTime(document.getElementById("startTimeInput").value) || "09:00";
+      const endTime = normalizeTime(document.getElementById("endTimeInput").value) || "09:50";
+      const title = document.getElementById("titleInput").value.trim() || "Actividad";
+      const changeKind = document.getElementById("changeKindSelect").value || "modificada";
+      const continuity = document.getElementById("continuitySelect").value || "";
+      const streaming = document.getElementById("streamingInput").checked;
+
+      if (id) {
+        const s = state.sessions.find(x => x.id === id);
+        if (s) {
+          s.lastSnapshot = cloneSnapshot(s);
+          s.venue = venue;
+          s.startTime = startTime;
+          s.endTime = endTime;
+          s.title = title;
+          s.streaming = streaming;
+          s.modified = true;
+          s.changeKind = changeKind;
+          s.continuity = continuity;
+        }
+      } else {
+        state.sessions.push({
+          id: uid(),
+          venue,
+          startTime,
+          endTime,
+          origStartTime: startTime,
+          origEndTime: endTime,
+          title,
+          streaming,
+          completed: false,
+          canceled: false,
+          modified: true,
+          changeKind: "agregada",
+          continuity,
+          lastSnapshot: null
+        });
+      }
+
+      saveState();
+      document.getElementById("sessionDialog").close();
+      render();
+    });
+
+    document.getElementById("btnApplySplit").addEventListener("click", () => {
+      const id = document.getElementById("editSessionId").value;
+      const orig = state.sessions.find(x => x.id === id);
+      if (!orig) return;
+
+      const splitStart = normalizeTime(document.getElementById("splitStartInput").value);
+      const splitEnd = normalizeTime(document.getElementById("splitEndInput").value);
+      const splitTitle = document.getElementById("splitTitleInput").value.trim() || "Presentación intercalada";
+      const afterAction = document.getElementById("afterSplitActionSelect").value; // 'continua' | 'finaliza'
+
+      if (!splitStart || !splitEnd) return;
+      const sStartM = timeToMinutes(splitStart);
+      const sEndM = timeToMinutes(splitEnd);
+      const origStartM = timeToMinutes(orig.startTime);
+      const origEndM = timeToMinutes(orig.endTime);
+
+      if (sEndM <= sStartM || sStartM <= origStartM) return;
+
+      orig.lastSnapshot = cloneSnapshot(orig);
+
+      const venue = normalizeVenueName(document.getElementById("venueInput").value) || normalizeVenueName(orig.venue);
+      orig.venue = venue;
+      orig.title = document.getElementById("titleInput").value.trim() || orig.title;
+      orig.streaming = document.getElementById("streamingInput").checked;
+
+      // First block ends when the new presentation starts
+      orig.endTime = splitStart;
+      orig.modified = true;
+      orig.changeKind = "recortada";
+      orig.continuity = afterAction === "continua" ? "pausa_intermedia" : "finalizo_recorte";
+
+      // Inserted presentation block
+      const inserted = {
+        id: uid(),
+        venue,
+        startTime: splitStart,
+        endTime: splitEnd,
+        origStartTime: splitStart,
+        origEndTime: splitEnd,
+        title: splitTitle,
+        streaming: false,
+        completed: false,
+        canceled: false,
+        modified: true,
+        changeKind: "agregada",
+        continuity: "",
+        lastSnapshot: null
+      };
+      state.sessions.push(inserted);
+
+      // If original continues after the inserted presentation and there is remaining time
+      if (afterAction === "continua" && origEndM > sEndM) {
+        state.sessions.push({
+          id: uid(),
+          venue,
+          startTime: splitEnd,
+          endTime: minutesToTime(origEndM),
+          origStartTime: orig.origStartTime,
+          origEndTime: orig.origEndTime,
+          title: orig.title,
+          streaming: orig.streaming,
+          completed: false,
+          canceled: false,
+          modified: true,
+          changeKind: "modificada",
+          continuity: "continua_despues",
+          lastSnapshot: null
+        });
+      }
+
+      saveState();
+      document.getElementById("sessionDialog").close();
+      render();
+    });
+
+    document.getElementById("btnRevertLast").addEventListener("click", () => {
+      const id = document.getElementById("editSessionId").value;
+      const s = state.sessions.find(x => x.id === id);
+      if (s && s.lastSnapshot) {
+        applySnapshot(s, s.lastSnapshot);
+        s.lastSnapshot = null;
+        saveState();
+        document.getElementById("sessionDialog").close();
+        render();
+      }
+    });
+
+    // Quick Load modal & live preview
+    document.getElementById("btnQuickLoad").addEventListener("click", () => {
+      document.getElementById("quickDateInput").value = state.dayLabel || "";
+      document.getElementById("quickTextInput").value = "";
+      document.getElementById("quickPreviewBox").textContent = "Pega el cronograma para ver cuántos espacios y funciones se detectan.";
+      document.getElementById("quickLoadDialog").showModal();
+    });
+
+    document.getElementById("quickTextInput").addEventListener("input", updateQuickPreview);
+    document.getElementById("quickDateInput").addEventListener("input", updateQuickPreview);
+
+    function updateQuickPreview() {
+      const txt = document.getElementById("quickTextInput").value;
+      const dt = document.getElementById("quickDateInput").value;
+      const res = parseQuickSchedule(txt, dt);
+      const venues = Array.from(new Set(res.sessions.map(s => s.venue)));
+      document.getElementById("quickPreviewBox").textContent =
+        `Detectados: ${res.sessions.length} función(es) en ${venues.length} espacio(s)${venues.length ? " (" + venues.join(", ") + ")" : ""}.`;
+    }
+
+    document.getElementById("quickLoadForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const txt = document.getElementById("quickTextInput").value;
+      const dt = document.getElementById("quickDateInput").value.trim();
+      const res = parseQuickSchedule(txt, dt);
+      if (res.sessions.length > 0) {
+        state.dayLabel = res.detectedDate || dt || state.dayLabel;
+        state.sessions = res.sessions;
+        state.activeSpace = "ALL";
+        saveState();
+        render();
+      }
+      document.getElementById("quickLoadDialog").close();
+    });
+
+    // Export / Import / Clear
+    document.getElementById("btnExport").addEventListener("click", () => {
+      document.getElementById("ioTitle").textContent = "📤 Exportar respaldo";
+      document.getElementById("ioTextarea").value = JSON.stringify(state, null, 2);
+      document.getElementById("btnConfirmImport").style.display = "none";
+      document.getElementById("ioDialog").showModal();
+    });
+
+    document.getElementById("btnImport").addEventListener("click", () => {
+      document.getElementById("ioTitle").textContent = "📥 Importar respaldo";
+      document.getElementById("ioTextarea").value = "";
+      document.getElementById("btnConfirmImport").style.display = "inline-block";
+      document.getElementById("ioDialog").showModal();
+    });
+
+    document.getElementById("btnCopyIo").addEventListener("click", async () => {
+      const ta = document.getElementById("ioTextarea");
+      ta.select();
+      try {
+        await navigator.clipboard.writeText(ta.value);
+      } catch {
+        document.execCommand("copy");
+      }
+    });
+
+    document.getElementById("ioForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (document.getElementById("btnConfirmImport").style.display === "none") {
+        document.getElementById("ioDialog").close();
+        return;
+      }
+      try {
+        const parsed = JSON.parse(document.getElementById("ioTextarea").value);
+        if (Array.isArray(parsed.sessions)) {
+          state = {
+            dayLabel: parsed.dayLabel || state.dayLabel,
+            activeSpace: "ALL",
+            modSubfilter: "ALL",
+            sessions: parsed.sessions
+          };
+          saveState();
+          render();
+          document.getElementById("ioDialog").close();
+        }
+      } catch {}
+    });
+
+    document.getElementById("btnClearDay").addEventListener("click", () => {
+      state.sessions = [];
+      state.activeSpace = "ALL";
+      saveState();
+      render();
+    });
+
+    document.getElementById("btnAddSession").addEventListener("click", openAddModal);
+
+    ["venueInput", "startTimeInput", "endTimeInput"].forEach(id => {
+      document.getElementById(id).addEventListener("input", refreshOverlapPreview);
+    });
+
+    document.querySelectorAll("[data-close]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const dlg = document.getElementById(btn.dataset.close);
+        if (dlg) dlg.close();
+      });
+    });
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    render();
+    setInterval(renderAlertsBanner, 30000);
+  </script>
+</body>
+</html>
